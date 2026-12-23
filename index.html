@@ -67,10 +67,30 @@ body{background-image:radial-gradient(circle at 10% 30%,#35d6a422,transparent 40
 .icon img{width:30px;height:30px}
 .card h2{font-size:14px}
 @media(max-width:480px){#list{grid-template-columns:repeat(3,1fr);gap:8px}.card{padding:12px 6px}.card h2{font-size:12px}}
+.card{min-height:64px;padding:14px 10px}
+/* ธีม AI สีสัน */
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#0b1350,#3b1c8c,#0a63c9,#0b8f86);background-size:300% 300%;animation:aurora 12s ease infinite alternate}
+.hero>*{position:relative}
+#net{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes aurora{to{background-position:100% 100%}}
+main{position:relative}
+#q{box-shadow:0 0 0 3px #7c3aed55,0 10px 34px #06b6d455}
+.card{--a:#2563eb;--b:#0e7490;background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border:1px solid #ffffff40;box-shadow:0 8px 20px #1e3a8a33;animation:pop .45s both}
+.card:nth-child(6n+2){--a:#7c3aed;--b:#4338ca}
+.card:nth-child(6n+3){--a:#be185d;--b:#9333ea}
+.card:nth-child(6n+4){--a:#047857;--b:#0f766e}
+.card:nth-child(6n+5){--a:#c2410c;--b:#be123c}
+.card:nth-child(6n){--a:#0369a1;--b:#4f46e5}
+.card:hover{box-shadow:0 0 28px var(--a),0 10px 24px #0005;border-color:#fff}
+.card::before{background:radial-gradient(160px at var(--x,50%) var(--y,0%),#ffffff66,transparent 70%)}
+.card::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);transition:left .5s}
+.card:hover::after{left:130%}
+@keyframes pop{from{opacity:0;scale:.85}}
 </style>
 </head>
 <body>
 <div class="hero">
+  <canvas id="net" aria-hidden="true"></canvas>
   <div class="bar"><b style="display:flex;align-items:center;gap:8px"><img id="logo" src="logo.png" alt="โลโก้" width="44" height="44" style="object-fit:contain;background:#fff;border-radius:10px;padding:3px" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://www.google.com/s2/favicons?domain=www.doisakethospital.go.th&sz=128'}else this.replaceWith('✚')"> <span class="hospital"></span></b><button id="mode">🌙 / ☀️</button></div>
   <div id="clock"></div>
   <div id="date"></div>
@@ -115,7 +135,7 @@ function render() {
   const q = $("q").value.trim().toLowerCase();
   const found = LINKS.filter(l => l.join(" ").toLowerCase().includes(q));
   $("list").innerHTML = found.map(([i, n, d, u]) =>
-    `<a class="card" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="icon"><img src="https://www.google.com/s2/favicons?sz=64&domain=${esc(host(u))}" alt="" width="24" height="24" data-i="${esc(i)}" onerror="this.replaceWith(this.dataset.i)"></span><h2>${esc(n)}</h2><div>${esc(d)}</div><span class="go">เปิดเว็บไซต์</span></a>`
+    `<a class="card" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><h2>${esc(n)}</h2><div>${esc(d)}</div><span class="go">เปิดเว็บไซต์</span></a>`
   ).join("") || "<p>ไม่พบระบบที่ค้นหา ลองใช้คำอื่น</p>";
   document.querySelectorAll(".card").forEach(c => {
     c.onpointermove = e => {
@@ -124,7 +144,7 @@ function render() {
       if (!calm && e.pointerType === "mouse") c.style.transform = `perspective(700px) rotateX(${(.5 - y / r.height) * 8}deg) rotateY(${(x / r.width - .5) * 8}deg)`;
     };
     c.onpointerleave = () => c.style.transform = "";
-    c.onclick = () => burst(c.querySelector(".icon").textContent);
+    
   });
 }
 $("q").oninput = render;
@@ -194,6 +214,29 @@ if (firebaseConfig.apiKey) {
   $("out").onclick = () => A.signOut(auth);
   A.onAuthStateChanged(auth, u => { $("login").hidden = !!u; $("panel").hidden = !u; });
 }
+</script>
+<script>
+// กราฟิกโครงข่ายบนหัวเว็บ
+(() => {
+  const c = document.getElementById("net"), g = c.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dots = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), u: (Math.random() - .5) / 1500, v: (Math.random() - .5) / 900 }));
+  function draw() {
+    const w = c.width = c.offsetWidth, h = c.height = c.offsetHeight;
+    dots.forEach((d, i) => {
+      d.x += d.u; d.y += d.v;
+      if (d.x < 0 || d.x > 1) d.u *= -1;
+      if (d.y < 0 || d.y > 1) d.v *= -1;
+      g.fillStyle = "#7df9ff"; g.beginPath(); g.arc(d.x * w, d.y * h, 2, 0, 7); g.fill();
+      for (const e of dots.slice(i + 1)) {
+        const far = Math.hypot((d.x - e.x) * w, (d.y - e.y) * h);
+        if (far < 110) { g.strokeStyle = `rgba(160,220,255,${.5 * (1 - far / 110)})`; g.beginPath(); g.moveTo(d.x * w, d.y * h); g.lineTo(e.x * w, e.y * h); g.stroke(); }
+      }
+    });
+    if (!still) requestAnimationFrame(draw);
+  }
+  draw();
+})();
 </script>
 </body>
 </html>
